@@ -1,0 +1,653 @@
+{% extends '@Modules/mplocalcarrier/views/twig/Template/Extends/AdminTemplate.html.twig' %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('js/bs-table/extensions/filter-control/bootstrap-table-filter-control.min.css') }}">
+    <style>
+        .d-flex {
+            display: flex !important;
+        }
+        .justify-content-center {
+            justify-content: center !important;
+        }
+        .justify-content-between {
+            justify-content: space-between !important;
+        }
+        .align-items-center {
+            align-items: center !important;
+        }
+        .gap-2 {
+            gap: 1rem !important;
+        }
+        .gap-4 {
+            gap: 2rem !important;
+        }
+        .grow-1 {
+            flex-grow: 1;
+        }
+        .btn-blank {
+            background-color: transparent;
+            color: #007bff;
+            border: none;
+            cursor: pointer;
+            padding: 0 !important;
+        }
+        .input-group-addon {
+            padding: 0 8px !important;
+        }
+        .form-control::focus {
+            outline: none !important;
+            border-color: var(--ua-green-500) !important;
+        }
+        .mr-1 {
+            margin-right: 0.25rem !important;
+        }
+        .mr-2 {
+            margin-right: 1rem !important;
+        }
+        .mb-1 {
+            margin-bottom: 0.25rem !important;
+        }
+        .mb-2 {
+            margin-bottom: 1rem !important;
+        }
+        input[type="text"]::focus {
+            outline: none !important;
+            border-color: var(--ua-green-500) !important;
+        }
+        dialog {
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            padding: 10px;
+            background-color: #fff;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+    </style>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script src="{{ asset('js/bs-table/extensions/filter-control/bootstrap-table-filter-control.min.js') }}"></script>
+    <script src="{{ asset('js/BSTable.js') }}"></script>
+    <script src="{{ asset('js/alertMessage.js') }}"></script>
+
+    <script type="text/javascript">
+        const adminControllerUrl = "{{ adminControllerUrl | raw }}";
+        let dialogForm = null;
+        
+        async function deleteAlias(id, alias) {
+            const request = await fetch(adminControllerUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: new URLSearchParams({
+                    action: 'deleteAlias',
+                    ajax: 1,
+                    id: id,
+                    alias: alias,
+                }),
+            });
+
+            const response = await request;
+            if (response.ok) {
+                const data = await response.json();
+                if (data.success) {
+                    showAlert(`Alias ${alias} cancellato con successo`, 'success');
+                    $('#table-carrier-localita').bootstrapTable('refresh');
+                    dialogForm.querySelector('#close-modal').click();
+                } else {
+                    showAlert(`Errore durante la cancellazione dell'alias ${alias}`, 'danger');
+                }
+            } else {
+                showAlert(`Errore durante la cancellazione dell'alias ${alias}`, 'danger');
+            }
+        }
+
+        function bindActionButtons() {
+            const $table = $('#table-carrier-localita');
+            const btnEditAction = document.querySelectorAll('button[name="btn-edit-alias"]');
+            const btnAddAction = document.getElementById('btn-add-localita');
+            
+            btnAddAction.addEventListener('click', function(event) {
+                // Gestisci il pulsante "Aggiungi Località"
+                console.log('Aggiungi Località');
+            });
+            
+            btnEditAction.forEach(function(button) {
+                button.addEventListener('click', function(event) {
+                    const id = button.dataset.id;
+                    const row = $table.bootstrapTable('getRowByUniqueId', id);
+                    showEditAlias(row);
+                });
+            });
+        }
+
+        async function bindChooseCarrierBtn()
+        {
+            const btnCarrierAddAtion = document.getElementById('btnCarrierAdd');
+            const btnCarrierRemoveAction = document.getElementById('btnCarrierRemove');
+
+            const updateCarrier = async (id, method) => {
+                const $table = $('#table-carrier-localita');
+                
+                const rows = $table.bootstrapTable('getSelections');
+                console.log(rows);
+
+                const carrierName = document.getElementById('carrier_name').value;
+                console.log(carrierName);
+
+                if (!rows.length) {
+                    alert("Seleziona almeno una località");
+                    return;
+                }
+
+                if (!carrierName) {
+                    alert("Seleziona un corriere");
+                    return;
+                }
+
+                const request = await fetch(adminControllerUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: new URLSearchParams({
+                        action: method,
+                        ajax: 1,
+                        carrier_name: carrierName,
+                        id_carrier_brt_localita: rows.map(row => row.id_carrier_brt_localita).join(','),
+                    }),
+                });
+
+                const response = await request;
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.success) {
+                        showAlert(data.message, 'success');
+                        $('#table-carrier-localita').bootstrapTable('refresh');
+                        dialogForm.querySelector('#close-modal').click();
+                    } else {
+                        showAlert(data.message, 'danger');
+                    }
+                } else {
+                    showAlert(`Errore durante l'aggiunta del corriere ${carrierName}`, 'danger');
+                }
+            }
+
+            btnCarrierAddAtion.addEventListener('click', async(e) => {
+                e.preventDefault();
+                if (confirm("Sei sicuro di voler aggiungere i corrieri selezionati?")) {
+                    await updateCarrier(null, 'addCarrier');
+                }
+            });
+
+            btnCarrierRemoveAction.addEventListener('click', async(e) => {
+                e.preventDefault();
+                if (confirm("Sei sicuro di voler rimuovere i corrieri selezionati?")) {
+                    await updateCarrier(null, 'removeCarrier');
+                }
+            });
+        }
+
+        function bindBtnAddAlias() {
+            const btnAddAlias = document.getElementById('btn-add-alias');
+
+            btnAddAlias.addEventListener('click', async (event) => {
+                const inputGroup = btnAddAlias.closest("div.input-group");
+                const alias = inputGroup.querySelector("input").value.trim();
+
+                if (alias.length == 0) {
+                    showAlert('Inserisci un alias', 'warning');
+                    return false;
+                }
+
+                if (confirm(`Aggiungere ${alias} a questa località?`) == false) {
+                    return false;
+                }
+
+                const request = await fetch(adminControllerUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: new URLSearchParams({
+                        action: 'addAlias',
+                        ajax: 1,
+                        alias: alias,
+                        id_carrier_brt_localita: document.getElementById('id_carrier_brt_localita').value,
+                    }),
+                });
+
+                const response = await request;
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.success) {
+                        showAlert(`Alias ${alias} aggiunto con successo`, 'success');
+                        $('#table-carrier-localita').bootstrapTable('refresh');
+                        dialogForm.querySelector('#close-modal').click();
+                    } else {
+                        showAlert(`Errore durante l'aggiunta dell'alias ${alias}`, 'danger');
+                    }
+                } else {
+                    showAlert(`Errore durante l'aggiunta dell'alias ${alias}`, 'danger');
+                }
+            });
+        }
+
+        function bindBtnDeleteAlias() {
+            const $table = $('#table-carrier-localita');
+            const btnDeleteAlias = document.querySelectorAll('.btn-delete-alias');
+            btnDeleteAlias.forEach(function(button) {
+                button.addEventListener('click', async (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+
+                    const id = button.dataset.id;
+                    const alias = button.dataset.alias;
+                    await deleteAlias(id, alias);
+                });
+            });
+        }
+        
+        function showAlert(message, type="info") {
+            const alertTemplate = document.getElementById('template-alert-message');
+            const alertCloneNode = alertTemplate.content.cloneNode(true);
+            const alertClone = alertCloneNode.querySelector('.alert');
+            alertClone.classList.add('alert-' + type);
+            alertClone.querySelector('#alert-message-text').textContent = message;
+            document.querySelector('.alert-section').appendChild(alertClone);
+            $(alertClone).fadeIn();
+
+            setTimeout(function() {
+                $(alertClone).fadeOut({
+                    complete: function() {
+                        alertClone.remove();
+                    }
+                });
+            }, 5000);
+        }
+
+        function showEditAlias(row) {
+            removeModalEditAlias();
+            const template = document.getElementById('template-modal-edit-alias');
+            const modalNode = template.content.cloneNode(true);
+            const modal = modalNode.querySelector('dialog#modal-edit-alias');
+            document.body.appendChild(modal);
+            dialogForm = modal;
+
+            // Precompila i campi dal row
+            const inputId = modal.querySelector('#id_carrier_brt_localita');
+            if (inputId) inputId.value = (row && row.id_carrier_brt_localita) ? row.id_carrier_brt_localita : '';
+            const inputCap = modal.querySelector('#cap');
+            if (inputCap) inputCap.value = (row && row.cap) ? row.cap : '';
+            const inputLocalita = modal.querySelector('#localita');
+            if (inputLocalita) inputLocalita.value = (row && row.localita) ? row.localita : '';
+            const inputProv = modal.querySelector('#prov');
+            if (inputProv) inputProv.value = (row && row.prov) ? row.prov : '';
+            const inputZone = modal.querySelector('#zone');
+            if (inputZone) inputZone.value = (row && row.zone) ? row.zone : '';
+            const inputTempi = modal.querySelector('#tempi');
+            if (inputTempi) inputTempi.value = (row && row.tempi) ? row.tempi : '';
+            const inputAlias = modal.querySelector('#alias');
+            if (inputAlias) inputAlias.value = '';
+            let alias = [];
+            try {
+                if (Array.isArray(row.alias)) {
+                    alias = row.alias;
+                } else if (typeof row.alias === 'string' && row.alias.trim() !== '') {
+                    alias = JSON.parse(row.alias);
+                }
+            } catch (e) {
+                console.warn('Alias parsing error:', e);
+                alias = [];
+            }
+
+            const ulGroups = modal.querySelector('#alias-container');
+            
+            ulGroups.innerHTML = '';
+
+            if (alias.length) {
+                let html = '';
+                alias.forEach(function(alias) {
+                    html += `
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>${alias}</span>
+                            <span class="material-icons pointer btn-delete-alias text-danger" data-id="${row.id_carrier_brt_localita}" data-alias="${alias}">delete</span>
+                        </li>`;
+                });
+
+                ulGroups.innerHTML = html;
+                bindBtnDeleteAlias();
+            }
+
+            // Chiudi
+            const btnClose = modal.querySelector('#close-modal');
+            if (btnClose) {
+                btnClose.addEventListener('click', function() {
+                    modal.close();
+                    removeModalEditAlias();
+                });
+            }
+
+            // Submit del form
+            const form = modal.querySelector('form');
+            if (form) {
+                form.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    // TODO: inviare salvataggio alias per row.id_carrier_brt_localita
+                    modal.close();
+                    removeModalEditAlias();
+                });
+            }
+
+            modal.showModal();
+            bindBtnAddAlias();
+        }
+
+        function removeModalEditAlias() {
+            const modal = document.querySelector('dialog#modal-edit-alias');
+            if (modal) {
+                modal.remove();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const bsTable = new BSTable('table-carrier-localita', adminControllerUrl);
+            bindChooseCarrierBtn();
+        });
+    </script>
+{% endblock %}
+
+{% block content %}
+    {{ parent() }}
+
+    <template id="template-alert-message">
+        <div class="alert" role="alert" id="alert-message">
+            <span id="alert-message-text">info message</span>
+        </div>
+    </template>
+
+    <template id="template-modal-edit-alias">
+        <dialog id="modal-edit-alias" class="bootstrap">
+        <form>
+            <div class="card">
+                <div class="card-body">
+                    <div class="form-group" style="max-width: 200px;">
+                        <label for="id_carrier_brt_localita">ID:</label>
+                        <div class="input-group">
+                            <input type="text" id="id_carrier_brt_localita" name="id_carrier_brt_localita" class="form-control" readonly>
+                            <div class="input-group-addon">
+                                <span class="material-icons">key</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-start align-items-center gap-2">
+                        <div class="form-group">
+                            <label for="cap">CAP:</label>
+                            <input type="text" id="cap" name="cap" class="form-control">
+                        </div>
+                        <div class="form-group grow-1">
+                            <label for="localita">Localita:</label>
+                            <input type="text" id="localita" name="localita" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label for="prov">Prov:</label>
+                            <input type="text" id="prov" name="prov" class="form-control">
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-start align-items-center gap-2">
+                        <div class="form-group">
+                            <label for="zone">Zone:</label>
+                            <input type="text" id="zone" name="zone" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label for="tempi">Tempi:</label>
+                            <input type="text" id="tempi" name="tempi" class="form-control">
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="form-group" style="max-width: 500px;">
+                        <label for="alias">Alias:</label>
+                        <div class="input-group mb-2">
+                            <input type="text" id="alias" name="alias" class="form-control">
+                            <div class="input-group-addon">
+                                <button type="button" class="btn-blank" id="btn-add-alias">
+                                    <span class="material-icons">add</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="list-alias">
+                            <ul class="list-group" id="alias-container">
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <span>Alias</span>
+                                    <span class="material-icons">delete</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer d-flex justify-content-center align-items-center gap-2">
+                    <button type="submit" class="btn btn-primary">Salva</button>
+                    <button type="button" class="btn btn-secondary" id="close-modal">Chiudi</button>
+                </div>
+            </div>
+        </dialog>
+        </form>
+    </template>
+
+    <div class="d-flex justify-content-center align-items-center gap-2" id="toolbar-table">
+        <div class="card">
+            <div class="card-body">
+                <div class="form-group d-flex justify-content-center align-items-center">
+                    <button type="button" class="btn btn-primary" id="btn-add-localita">
+                        <span class="icon icon-plus mr-2"></span> Aggiungi Località
+                    </button>
+                    <button type="button" class="btn btn-success" id="btn-enable-selected">
+                        <span class="icon icon-check mr-2"></span> Abilita selezionati
+                    </button>
+                    <button type="button" class="btn btn-danger" id="btn-disable-selected">
+                        <span class="icon icon-close mr-2"></span> Disabilita selezionati
+                    </button>
+                </div>
+            </div>
+            <script type="text/javascript">
+                async function fetchEnableDisable(value)
+                {
+                    const bsTable = $('#table-carrier-localita');
+                    const selectedRows = bsTable.bootstrapTable('getSelections');
+                    const ids = selectedRows.map(row => row.id_carrier_brt_localita);
+                    const response = await fetch(adminControllerUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                        },
+                        body: new URLSearchParams({
+                            ajax: 1,
+                            action: "batchToggleRows",
+                            ids: ids,
+                            value: value
+                        }),
+                    });
+                    const data = await response.json();
+                    if (data.success) {
+                        bsTable.bootstrapTable('refresh');
+                        alert(data.message);
+                    } else {
+                        alert(data.message);
+                    }
+                }            
+
+                async function enableSelected()
+                {
+                    const data = await fetchEnableDisable(1);
+                }
+
+                async function disableSelected()
+                {
+                    const data = await fetchEnableDisable(0);
+                }
+
+                document.addEventListener("DOMContentLoaded", async () => {
+                    const btnAddLocalita = document.getElementById('btn-add-localita');
+                    const btnEnableSelected = document.getElementById('btn-enable-selected');
+                    const btnDisableSelected = document.getElementById('btn-disable-selected');
+                    
+                    btnAddLocalita.addEventListener('click', () => {
+                        openModalAddLocalita();
+                    });
+                    
+                    btnEnableSelected.addEventListener('click', () => {
+                        enableSelected();
+                    });
+                    
+                    btnDisableSelected.addEventListener('click', () => {
+                        disableSelected();
+                    });
+                });
+            </script>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="form-group">
+                    <div class="input-group">
+                        <input type="file" accept=".xlsx" name="fileUpload" id="fileUpload" style="display: none;">
+                        <span class="input-group-addon">    
+                            <button class="btn btn-blank" type="button" id="btnFileChoose">
+                                <span class="material-icons">search</span>
+                            </button>
+                        </span>
+                        <input type="text" class="form-control" placeholder="Carica file XLSX" id="fakeFileUpload" readonly>
+                        <span class="input-group-addon">
+                            <button class="btn btn-blank" id="btnFileUpload">
+                                <span class="material-icons">upload</span>
+                            </button>
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <script type="text/javascript">
+                document.addEventListener("DOMContentLoaded", async () => {
+                    const btnFileChoose = document.getElementById('btnFileChoose');
+                    const btnFileUpload = document.getElementById('btnFileUpload');
+                    const fileUpload = document.getElementById('fileUpload');
+                    const fakeFileUpload = document.getElementById("fakeFileUpload");
+                    
+                    btnFileChoose.addEventListener('click', () => {
+                        fileUpload.click();
+                    });
+
+                    fakeFileUpload.addEventListener("click", () => {
+                        fileUpload.click();
+                    });
+                    
+                    fileUpload.addEventListener('change', (event) => {
+                        const file = event.target.files[0];
+                        if (file) {
+                            fakeFileUpload.value = file.name;
+                        }
+                    });
+                    
+                    btnFileUpload.addEventListener('click', async () => {
+                        if (fileUpload.files.length > 0) {
+                            // Qui andrebbe la logica di upload effettiva
+                            const fileName = fileUpload.files[0].name;
+                            
+                            const formData = new FormData();
+                            formData.append("ajax", 1);
+                            formData.append("action", "uploadFile");
+                            formData.append('fileUpload', fileUpload.files[0]);
+                            
+                            try {
+                                const response = await fetch(adminControllerUrl, {
+                                    method: 'POST',
+                                    body: formData
+                                });
+                                
+                                if (response.ok) {
+                                    console.log('Upload completato con successo');
+                                    const json = await response.json();
+                                    if (json.success) {
+                                        $("#table-carrier-localita").bootstrapTable('refresh');
+                                    }
+                                    
+                                } else {
+                                    console.error('Errore durante l\'upload');
+                                }
+                            } catch (error) {
+                                console.error('Errore di rete:', error);
+                            }
+                            
+                        } else {
+                            console.log('Nessun file selezionato');
+                        }
+                    });
+                });
+            </script>
+        </div>
+
+        <div class="card">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-12">
+                        <div class="form-group">
+                            <div class="input-group">
+                                <select id="carrier_name" name="carrier_name" class="form-control">
+                                    <option value="">Seleziona Corriere</option>
+                                    {% for carrier in carriers %}
+                                        <option value="{{ carrier.name }}">{{ carrier.name }}</option>
+                                    {% endfor %}
+                                </select>
+                                <div class="input-group-addon">
+                                    <button class="btn btn-blank" type="button" id="btnCarrierAdd">
+                                        <span class="material-icons">add</span>
+                                    </button>
+                                </div>
+                                <div class="input-group-addon">
+                                    <button class="btn btn-blank" type="button" id="btnCarrierRemove">
+                                        <span class="material-icons">remove</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert-section"></div>
+
+    <div class="card">
+    <div class="card-header">
+        <h3>Elenco Località Bartolini</h3>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-12">
+                <table id="table-carrier-localita" 
+                       data-pagination="true"
+                       data-search="true"
+                       data-show-refresh="true"
+                       data-show-columns="true"
+                       data-page-size="10"
+                       data-page-list="[10, 25, 50, 100]"
+                       data-locale="it-IT">
+                    <thead>
+                        <tr>
+                            <th data-field="id_carrier_brt_localita">ID</th>
+                            <th data-field="cap">CAP</th>
+                            <th data-field="localita">LOCALITA</th>
+                            <th data-field="prov">PROV</th>
+                            <th data-field="zone">ZONE</th>
+                            <th data-field="tempi">TEMPI</th>
+                            <th data-field="alias">ALIAS</th>
+                            <th data-field="active">ATTIVO</th>
+                        </tr>
+                    </thead>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

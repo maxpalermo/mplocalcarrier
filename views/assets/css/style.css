@@ -1,0 +1,40 @@
+.user-select {
+    user-select: all;
+}
+
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap');
+
+body {
+    font-family: 'Roboto', sans-serif;
+}
+
+/* Bootstrap Table custom styles for PrestaShop 8 */
+.bootstrap-table .fixed-table-toolbar .dropdown-menu {
+    z-index: 1050;
+}
+
+.bootstrap-table .fixed-table-toolbar .btn-group .dropdown-toggle {
+    border: 1px solid #dee2e6;
+    background-color: #fff;
+    color: #495057;
+}
+
+.bootstrap-table .fixed-table-toolbar .btn-group .dropdown-toggle:hover {
+    background-color: #f8f9fa;
+}
+
+.bootstrap-table .fixed-table-pagination .page-size {
+    display: inline-block;
+    min-width: 40px;
+    text-align: center;
+}
+
+.bootstrap-table .fixed-table-container {
+    border: 1px solid #dee2e6;
+    border-radius: 0.25rem;
+}
+
+:is(body:not(.ps-bo-rebrand)):is(body:not(.no-smb-reskin)) .pagination li.page-item.active a {
+    background-color: var(--edition-black-default) !important;
+    color: var(--edition-info-50) !important;
+}

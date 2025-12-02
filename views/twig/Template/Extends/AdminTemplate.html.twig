@@ -1,0 +1,22 @@
+<!-- Blocco CSS-->
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('css/style.css') }}" />
+    <link rel="stylesheet" href="{{ asset('js/bs-table/bootstrap-table.min.css') }}" />
+{% endblock %}
+
+<!-- Blocco JS -->
+{% block javascripts %}
+    <script type="text/javascript">
+        const baseUrl = "{{ baseUrl | raw }}";
+        const modulePath = "{{ modulePath | raw }}";
+        const moduleAssetsPath = "{{ moduleAssetsPath | raw }}";
+    </script>
+    <script src="{{ asset('js/bs-table/bootstrap-table.min.js') }}"></script>
+    <script src="{{ asset('js/bs-table/bootstrap-table-it.js') }}"></script>
+{% endblock %}
+
+<!-- Contenuto -->
+{% block content %}
+    <!--Modale-->
+    {% include '@Modules/mplocalcarrier/views/twig/Partials/Dialog/AddCarrierCity.html.twig' %}
+{% endblock %}

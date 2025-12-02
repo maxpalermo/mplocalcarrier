@@ -1,0 +1,220 @@
+
+<template id="delivery-address-template">
+    <!-- ELEMENTO NAZIONE -->
+    <div class="form-group row bootstrap" id="js-country-row">
+        <label class="col-md-3 form-control-label required" for="field-id_country">Nazione</label>
+        <div class="col-md-6 js-input-column">
+            <select id="field-id_country" class="form-control form-control-select js-country" name="id_country" required="">
+                <option value="" disabled="" selected="">Scegli, per favore</option>
+                <option value="10" selected="">Italia</option>
+            </select>
+        </div>
+        <div class="col-md-3 form-control-comment"></div>
+    </div>
+    <!-- /ELEMENTO NAZIONE -->
+    <!-- ELEMENTO CAP -->
+    <div class="form-group row bootstrap" id="js-postcode-row">
+        <label class="col-md-3 form-control-label required" for="field-postcode">CAP</label>
+        <div class="col-md-6 js-input-column">
+            <select id="field-postcode" class="form-control form-control-select js-postcode select-2" name="postcode" required="">
+                <option value="" disabled="" selected="">Scegli, per favore</option>
+                {% for postcode in postcodes %}
+                    <option value="{{ postcode }}">{{ postcode }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 form-control-comment"></div>
+    </div>
+    <!-- /ELEMENTO CAP -->
+    <!-- ELEMENTO PROVINCIA -->
+    <div class="form-group row bootstrap" id="js-state-row">
+        <label class="col-md-3 form-control-label required" for="field-id_state">Provincia</label>
+        <div class="col-md-6 js-input-column">
+            <select id="field-id_state" class="form-control form-control-select js-state" name="id_state" required="">
+                <option value="" disabled="" selected="">Scegli, per favore</option>
+                {% for state in states %}
+                    <option value="{{ state }}">{{ state }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 form-control-comment"></div>
+    </div>
+    <!-- /ELEMENTO PROVINCIA -->
+    <!-- ELEMENTO CITTÀ' -->
+    <div class="form-group row bootstrap" id="js-city-row">
+        <label class="col-md-3 form-control-label required" for="field-city">Città</label>
+        <div class="col-md-6 js-input-column">
+            <select id="field-city" class="form-control form-control-select js-city select-2" name="city" required="">
+                <option value="" disabled="" selected="">Scegli, per favore</option>
+            </select>
+        </div>
+        <div class="col-md-3 form-control-comment"></div>
+    </div>
+    <!-- /ELEMENTO CITTÀ' -->
+    
+    
+</template>
+
+<script type="text/javascript">
+    const MpLocalCarrier = {
+        AjaxUrl: '{{ ajaxUrl }}',
+        DoNotChangeSelect: false,
+    };
+
+    async function MpLocalCarrierFetch(action ,params) {
+        const url = MpLocalCarrier.AjaxUrl;
+        const data = {
+            ajax: 1,
+            action: action,
+            data: JSON.stringify(params)
+        };
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: new URLSearchParams(data),
+        });
+
+        if (!response.ok) {
+            throw new Error('Network response was not ok');
+        }
+
+        return await response.json();
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const deliveryAddressSection = document.querySelector('#delivery-address');
+        if (!deliveryAddressSection) {
+            return;
+        }
+        const Template = document.querySelector('#delivery-address-template');
+        const TemplateContent = Template.content.cloneNode(true);
+        const countryElement = TemplateContent.querySelector('#js-country-row');
+        const postcodeElement = TemplateContent.querySelector('#js-postcode-row');
+        const stateElement = TemplateContent.querySelector('#js-state-row');
+        const cityElement = TemplateContent.querySelector('#js-city-row');
+
+        const fieldAddress2 = deliveryAddressSection.querySelector('#field-address2');
+        const fieldAddress2Row = fieldAddress2.closest('.form-group.row');
+
+        const countryRow = deliveryAddressSection.querySelector('#field-id_country').closest('.form-group.row');
+        const stateRow = deliveryAddressSection.querySelector('#field-id_state').closest('.form-group.row');
+        const cityRow = deliveryAddressSection.querySelector('#field-city').closest('.form-group.row');
+        const postcodeRow = deliveryAddressSection.querySelector('#field-postcode').closest('.form-group.row');
+
+        countryRow.remove();
+        stateRow.remove();
+        cityRow.remove();
+        postcodeRow.remove();
+
+        fieldAddress2Row.insertAdjacentElement('afterend', countryElement);
+        const countryFormGroup = countryElement.closest('.form-group.row');
+        
+        countryFormGroup.insertAdjacentElement('afterend', postcodeElement);
+        const postcodeFormGroup = postcodeElement.closest('.form-group.row');
+
+        postcodeFormGroup.insertAdjacentElement('afterend', stateElement);
+        const stateFormGroup = stateElement.closest('.form-group.row');
+
+        stateFormGroup.insertAdjacentElement('afterend', cityElement);
+
+        // Load Select2 library if not already loaded
+        function loadSelect2(callback) {
+            if (typeof $.fn.select2 !== 'undefined') {
+                callback();
+                return;
+            }
+            
+            const basePath = '{{ select2Path }}';
+            
+            // Load CSS files
+            const cssFiles = [
+                basePath + 'select-2.min.css',
+                basePath + 'select-2.bs.min.css'
+            ];
+            
+            cssFiles.forEach(function(href) {
+                if (!document.querySelector('link[href="' + href + '"]')) {
+                    const link = document.createElement('link');
+                    link.rel = 'stylesheet';
+                    link.href = href;
+                    document.head.appendChild(link);
+                }
+            });
+            
+            // Load JS file
+            const jsFile = basePath + 'select-2.min.js';
+            if (!document.querySelector('script[src="' + jsFile + '"]')) {
+                const script = document.createElement('script');
+                script.src = jsFile;
+                script.onload = function() {
+                    callback();
+                };
+                document.body.appendChild(script);
+            } else {
+                // Script tag exists but library might not be loaded yet
+                setTimeout(function() { loadSelect2(callback); }, 100);
+            }
+        }
+        
+        // Initialize Select2 on the elements
+        loadSelect2(function() {
+            $('.select-2').select2({
+                theme: 'bootstrap',
+                width: '100%'
+            });
+
+            // Intercetta il cambio della select2 del CAP (DOPO l'inizializzazione)
+            $('#field-postcode').on('change', async function() {
+                if (MpLocalCarrier.DoNotChangeSelect) return;
+
+                const postcode = $(this).val();
+                if (!postcode) return;
+                
+                const response = await MpLocalCarrierFetch('getCitiesFromPostcode', { postcode: postcode });
+                const cities = response.cities;
+                const cityElement = $('#field-city');
+                
+                // Rimuovi le opzioni esistenti tranne la prima (placeholder)
+                cityElement.find('option:not(:first)').remove();
+                
+                // Aggiungi le nuove opzioni
+                cities.forEach(function(city) {
+                    const option = new Option(city.localita, city.id, false, false);
+                    cityElement.append(option);
+                });
+                
+                // Aggiorna Select2 per riflettere le modifiche
+                cityElement.trigger('change');
+                cityElement.select2('open');
+            });
+
+            // Intercetta il cambio della select2 della località (DOPO l'inizializzazione)
+            $('#field-city').on('change', async function() {
+                if (MpLocalCarrier.DoNotChangeSelect) return;
+                
+                const city = $(this).val();
+                if (!city) return;
+                
+                const response = await MpLocalCarrierFetch('getBartoliniCityRow', { city: city });
+                const states = response.states;
+                const postcodes = response.postcodes;
+                const row = response.row;
+
+                MpLocalCarrier.DoNotChangeSelect = true;
+
+                const stateElement = $('#field-id_state');
+                const postcodeElement = $('#field-postcode');
+                
+                stateElement.val(row.prov);
+                postcodeElement.val(row.cap);
+
+                stateElement.trigger('change');
+                postcodeElement.trigger('change');
+                
+                MpLocalCarrier.DoNotChangeSelect = false;
+            });
+        });
+    });
+</script>

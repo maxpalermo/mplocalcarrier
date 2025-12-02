@@ -1,0 +1,9 @@
+doctrine:
+  orm:
+    mappings:
+      MpLocalCarrier:
+        is_bundle: false
+        type: annotation
+        dir: "%kernel.project_dir%/modules/mplocalcarrier/src/Entity"
+        prefix: 'MpSoft\\MpLocalCarrier\\Entity'
+        alias: MpLocalCarrier

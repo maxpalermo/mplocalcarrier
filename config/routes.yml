@@ -1,0 +1,24 @@
+mplocalcarrier_admin_index:
+  path: /admin/modules/mplocalcarrier
+  controller: MpSoft\MpLocalCarrier\Controllers\AdminMpLocalCarrier::indexAction
+  methods: [GET]
+
+mplocalcarrier_admin_get_json:
+  path: /admin/modules/mplocalcarrier/get-json
+  controller: MpSoft\MpLocalCarrier\Controllers\AdminMpLocalCarrier::getJsonAction
+  methods: [POST]
+
+admin_mplocalcarrier_upload_xlsx:
+  path: /admin/modules/mplocalcarrier/upload-xlsx
+  controller: MpSoft\MpLocalCarrier\Controllers\AdminMpLocalCarrier::uploadXlsxAction
+  methods: [POST]
+
+admin_mplocalcarrier_import_xlsx:
+  path: /admin/modules/mplocalcarrier/import-xlsx
+  controller: MpSoft\MpLocalCarrier\Controllers\AdminMpLocalCarrier::importXlsxAction
+  methods: [POST]
+
+mplocalcarrier_add_carrier_brt_localita:
+  path: /admin/modules/mplocalcarrier/add-carrier-city
+  controller: MpSoft\MpLocalCarrier\Controllers\AdminMpLocalCarrier::addCarrierCityAction
+  methods: [POST]

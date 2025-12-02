@@ -1,0 +1,44 @@
+<style>
+    .d-flex {
+        display: flex;
+    }
+    .justify-content-center {
+        justify-content: center;
+    }
+    .align-items-center {
+        align-items: center;
+    }
+</style>
+<div class="bootstrap">
+    {{ message | raw}}
+    <form method="post">
+        <div class="row">
+            <div class="col-md-4">
+                <div class="panel">
+                    <div class="panel-heading">
+                        <h2>
+                            Impostazioni modulo
+                        </h2>
+                    </div>
+                    <div class="panel-body">
+                        <div class="form-group">
+                            <label for="defaultCarrier">Corriere di default</label>
+                            <select name="defaultCarrier" id="defaultCarrier" class="form-control">
+                                <option value="">Seleziona</option>
+                                {% for carrier in carriers %}
+                                    <option value="{{ carrier.name }}" {% if carrier.name == defaultCarrier %}selected{% endif %}>
+                                        {{ carrier.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="panel-footer d-flex justify-content-center align-items-center">
+                        <input type="hidden" name="action" value="saveDefaultCarrier">
+                        <button type="submit" class="btn btn-primary" name="submit">Salva</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>

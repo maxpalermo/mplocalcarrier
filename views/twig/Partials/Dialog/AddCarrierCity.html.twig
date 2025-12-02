@@ -1,0 +1,64 @@
+<dialog id="modalAddCarrierCity" class="bootstrap">
+    <form action="">
+        <div class="row">
+            <div class="col-12">
+                <div class="form-group">
+                    <label for="carrier">Corriere</label>
+                    <select name="carrier" id="carrier" class="form-control">
+                        <option value="">Seleziona</option>
+                        {% for carrier in carriers %}
+                        <option value="{{ carrier.id_carrier }}">{{ carrier.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="form-group">
+                    <label for="country">Nazione</label>
+                    <select name="country" id="country" class="form-control">
+                        <option value="">Seleziona</option>
+                        {% for country in countries %}
+                        <option value="{{ country.id_country }}">{{ country.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="form-group">
+                    <label for="state">Provincia</label>
+                    <select name="state" id="state" class="form-control">
+                        <option value="">Seleziona</option>
+                        {% for state in states %}
+                        <option value="{{ state.id_state }}">{{ state.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="form-group">
+                    <label for="city">Comune</label>
+                    <input type="text" name="city" id="city" class="form-control" />
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="form-group">
+                    <label for="postcode">CAP</label>
+                    <input type="text" name="postcode" id="postcode" class="form-control" />
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="form-group">
+                    <div class="material-switch">
+                        <input type="checkbox" name="active" id="active" value="1" checked />
+                        <label for="active" class="label-primary"></label>
+                        <span class="switch-label">Attiva</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="d-flex justify-content-end align-items-center gap-2">
+            <button type="button" id="btnAddCarrierCity" class="btn btn-primary">Aggiungi</button>
+            <button type="button" class="btn btn-secondary" onclick="document.getElementById('modalAddCarrierCity').close();">Chiudi</button>
+        </div>
+    </form>
+</dialog>

@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guida Hook Griglie Symfony - PrestaShop</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; background: #f5f5f5; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; padding: 40px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-radius: 8px; }
+        h1 { color: #25b9d7; border-bottom: 3px solid #25b9d7; padding-bottom: 10px; margin-bottom: 30px; font-size: 2.5em; }
+        h2 { color: #333; margin-top: 40px; margin-bottom: 20px; font-size: 1.8em; border-left: 4px solid #25b9d7; padding-left: 15px; }
+        h3 { color: #555; margin-top: 30px; margin-bottom: 15px; font-size: 1.4em; }
+        h4 { color: #666; margin-top: 20px; margin-bottom: 10px; font-size: 1.2em; }
+        p { margin-bottom: 15px; text-align: justify; }
+        code { background: #f4f4f4; padding: 2px 6px; border-radius: 3px; font-family: 'Courier New', monospace; color: #e83e8c; font-size: 0.9em; }
+        pre { background: #2d2d2d; color: #f8f8f2; padding: 20px; border-radius: 5px; overflow-x: auto; margin: 20px 0; border-left: 4px solid #25b9d7; }
+        pre code { background: none; color: inherit; padding: 0; }
+        .info-box { background: #e7f3ff; border-left: 4px solid #2196F3; padding: 15px; margin: 20px 0; border-radius: 4px; }
+        .warning-box { background: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; margin: 20px 0; border-radius: 4px; }
+        .success-box { background: #d4edda; border-left: 4px solid #28a745; padding: 15px; margin: 20px 0; border-radius: 4px; }
+        table { width: 100%; border-collapse: collapse; margin: 20px 0; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        th { background: #25b9d7; color: white; padding: 12px; text-align: left; font-weight: 600; }
+        td { padding: 12px; border-bottom: 1px solid #ddd; }
+        tr:hover { background: #f5f5f5; }
+        ul, ol { margin-left: 30px; margin-bottom: 15px; }
+        li { margin-bottom: 8px; }
+        .column-card { background: #fff; border: 1px solid #ddd; border-radius: 5px; padding: 15px; margin: 15px 0; }
+        .column-card h4 { margin-top: 0; color: #25b9d7; }
+        .badge { display: inline-block; padding: 3px 8px; border-radius: 3px; font-size: 0.85em; font-weight: 600; margin-right: 5px; }
+        .badge-common { background: #28a745; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📚 Guida Hook Griglie Symfony - PrestaShop 8.x</h1>
+        
+        <h2>1. I Tre Hook Principali</h2>
+        <table>
+            <tr>
+                <th>Hook</th>
+                <th>Scopo</th>
+                <th>Quando Usarlo</th>
+            </tr>
+            <tr>
+                <td><code>hookActionOrderGridDefinitionModifier</code></td>
+                <td>Modifica struttura griglia</td>
+                <td>Aggiungere colonne, filtri, bulk actions</td>
+            </tr>
+            <tr>
+                <td><code>hookActionOrderGridQueryBuilderModifier</code></td>
+                <td>Modifica query SQL</td>
+                <td>Aggiungere JOIN, WHERE, campi SELECT</td>
+            </tr>
+            <tr>
+                <td><code>hookActionOrderGridDataModifier</code></td>
+                <td>Modifica dati recuperati</td>
+                <td>Formattare, calcolare, arricchire dati</td>
+            </tr>
+        </table>
+
+        <h2>2. Installazione</h2>
+        <pre><code>class MpLocalCarrier extends Module
+{
+    public function __construct()
+    {
+        $this->hookActionList = [
+            'actionOrderGridDefinitionModifier',
+            'actionOrderGridQueryBuilderModifier',
+            'actionOrderGridDataModifier',
+        ];
+    }
+    
+    public function install()
+    {
+        return parent::install() 
+            && $this->registerHook($this->hookActionList);
+    }
+}</code></pre>
+
+        <h3>Import Necessari</h3>
+        <pre><code>use PrestaShop\PrestaShop\Core\Grid\Column\Type\Common\HtmlColumn;
+use PrestaShop\PrestaShop\Core\Grid\Filter\Filter;
+use PrestaShop\PrestaShop\Core\Grid\Record\RecordCollection;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;</code></pre>
+
+        <h2>3. Hook: ActionOrderGridDefinitionModifier</h2>
+        <p>Modifica la <strong>struttura</strong> della griglia.</p>
+
+        <h3>Aggiungere una Colonna</h3>
+        <pre><code>public function hookActionOrderGridDefinitionModifier($params)
+{
+    $definition = $params['definition'];
+    $columns = $definition->getColumns();
+    
+    $columnCarrier = new HtmlColumn('id_carrier');
+    $columnCarrier
+        ->setName($this->l('Corriere'))
+        ->setOptions([
+            'field' => 'id_carrier',
+            'sortable' => false,
+        ]);
+    
+    $columns->addAfter('id_order', $columnCarrier);
+}</code></pre>
+
+        <h3>Aggiungere un Filtro</h3>
+        <pre><code>$carriers = Carrier::getCarriers($id_lang);
+$choices = [];
+foreach ($carriers as $carrier) {
+    $choices[$carrier['name']] = $carrier['name'];
+}
+
+$definition->getFilters()->add(
+    (new Filter('id_carrier', ChoiceType::class))
+        ->setTypeOptions([
+            'required' => false,
+            'choices' => $choices,
+            'placeholder' => $this->l('-- Tutti --'),
+        ])
+        ->setAssociatedColumn('id_carrier')
+);</code></pre>
+
+        <h2>4. Hook: ActionOrderGridQueryBuilderModifier</h2>
+        <p>Modifica le <strong>query SQL</strong>.</p>
+
+        <h3>Aggiungere Campi alla SELECT</h3>
+        <pre><code>public function hookActionOrderGridQueryBuilderModifier($params)
+{
+    $searchQueryBuilder = $params['search_query_builder'];
+    
+    // Aggiungi campo alla SELECT
+    $searchQueryBuilder->addSelect('o.id_carrier');
+}</code></pre>
+
+        <h3>Aggiungere un JOIN</h3>
+        <pre><code>$searchQueryBuilder->leftJoin(
+    'o',
+    _DB_PREFIX_ . 'carrier',
+    'c',
+    'o.id_carrier = c.id_carrier'
+);
+$searchQueryBuilder->addSelect('c.name AS carrier_name');</code></pre>
+
+        <h3>Applicare Filtri</h3>
+        <pre><code>$searchCriteria = $params['search_criteria'];
+$countQueryBuilder = $params['count_query_builder'] ?? null;
+
+if ($searchCriteria->getFilters()['id_carrier'] ?? false) {
+    $carrierName = pSQL($searchCriteria->getFilters()['id_carrier']);
+    
+    $searchQueryBuilder->andWhere('c.name = :carrier_name');
+    $searchQueryBuilder->setParameter('carrier_name', $carrierName);
+    
+    if ($countQueryBuilder !== null) {
+        $countQueryBuilder->andWhere('c.name = :carrier_name');
+        $countQueryBuilder->setParameter('carrier_name', $carrierName);
+    }
+}</code></pre>
+
+        <div class="warning-box">
+            <strong>⚠️ Importante:</strong> Applica sempre i filtri sia a <code>searchQueryBuilder</code> che a <code>countQueryBuilder</code>.
+        </div>
+
+        <h2>5. Hook: ActionOrderGridDataModifier</h2>
+        <p>Modifica i <strong>dati</strong> dopo il recupero.</p>
+
+        <pre><code>public function hookActionOrderGridDataModifier($params)
+{
+    $gridData = $params['data'];
+    $records = $gridData->getRecords()->all();
+    $modifiedRecords = [];
+    
+    foreach ($records as $record) {
+        $id_order = $record['id_order'];
+        $order = new Order($id_order);
+        $carrier = new Carrier($order->id_carrier);
+        
+        $html = sprintf(
+            '&lt;img src="%s" alt="%s"/&gt; %s',
+            _PS_IMG_ . 's/' . $carrier->id . '.jpg',
+            htmlspecialchars($carrier->name),
+            htmlspecialchars($carrier->name)
+        );
+        
+        $record['id_carrier'] = $html;
+        $modifiedRecords[] = $record;
+    }
+    
+    // Aggiorna usando Reflection
+    $recordsCollection = new RecordCollection($modifiedRecords);
+    $reflection = new \ReflectionClass($gridData);
+    $property = $reflection->getProperty('records');
+    $property->setAccessible(true);
+    $property->setValue($gridData, $recordsCollection);
+}</code></pre>
+
+        <h2>6. Tipi di Colonne PrestaShop</h2>
+
+        <div class="column-card">
+            <h4><span class="badge badge-common">DataColumn</span></h4>
+            <p><strong>Namespace:</strong> <code>PrestaShop\PrestaShop\Core\Grid\Column\Type\Common\DataColumn</code></p>
+            <p>Colonna base per dati grezzi (testo, numeri).</p>
+        </div>
+
+        <div class="column-card">
+            <h4><span class="badge badge-common">HtmlColumn</span></h4>
+            <p><strong>Namespace:</strong> <code>PrestaShop\PrestaShop\Core\Grid\Column\Type\Common\HtmlColumn</code></p>
+            <p>Renderizza HTML grezzo. Usare per contenuto personalizzato.</p>
+        </div>
+
+        <div class="column-card">
+            <h4><span class="badge badge-common">LinkColumn</span></h4>
+            <p><strong>Namespace:</strong> <code>PrestaShop\PrestaShop\Core\Grid\Column\Type\Common\LinkColumn</code></p>
+            <p>Link cliccabile verso una route Symfony.</p>
+            <pre><code>new LinkColumn('name')
+    ->setOptions([
+        'field' => 'name',
+        'route' => 'admin_orders_view',
+        'route_param_name' => 'orderId',
+        'route_param_field' => 'id_order',
+    ]);</code></pre>
+        </div>
+
+        <div class="column-card">
+            <h4><span class="badge badge-common">BooleanColumn</span></h4>
+            <p><strong>Namespace:</strong> <code>PrestaShop\PrestaShop\Core\Grid\Column\Type\Common\BooleanColumn</code></p>
+            <p>Mostra Sì/No per valori booleani.</p>
+        </div>
+
+        <div class="column-card">
+            <h4><span class="badge badge-common">ToggleColumn</span></h4>
+            <p><strong>Namespace:</strong> <code>PrestaShop\PrestaShop\Core\Grid\Column\Type\Common\ToggleColumn</code></p>
+            <p>Switch cliccabile per attivare/disattivare.</p>
+            <pre><code>new ToggleColumn('active')
+    ->setOptions([
+        'field' => 'active',
+        'primary_field' => 'id_carrier',
+        'route' => 'admin_carriers_toggle',
+        'route_param_name' => 'carrierId',
+    ]);</code></pre>
+        </div>
+
+        <div class="column-card">
+            <h4><span class="badge badge-common">DateTimeColumn</span></h4>
+            <p><strong>Namespace:</strong> <code>PrestaShop\PrestaShop\Core\Grid\Column\Type\Common\DateTimeColumn</code></p>
+            <p>Formatta date e orari.</p>
+            <pre><code>new DateTimeColumn('date_add')
+    ->setOptions([
+        'field' => 'date_add',
+        'format' => 'd/m/Y H:i',
+    ]);</code></pre>
+        </div>
+
+        <div class="column-card">
+            <h4><span class="badge badge-common">ImageColumn</span></h4>
+            <p><strong>Namespace:</strong> <code>PrestaShop\PrestaShop\Core\Grid\Column\Type\Common\ImageColumn</code></p>
+            <p>Mostra un'immagine thumbnail.</p>
+        </div>
+
+        <div class="column-card">
+            <h4><span class="badge badge-common">BadgeColumn</span></h4>
+            <p><strong>Namespace:</strong> <code>PrestaShop\PrestaShop\Core\Grid\Column\Type\Common\BadgeColumn</code></p>
+            <p>Badge colorato per stati.</p>
+        </div>
+
+        <div class="column-card">
+            <h4><span class="badge badge-common">ColorColumn</span></h4>
+            <p><strong>Namespace:</strong> <code>PrestaShop\PrestaShop\Core\Grid\Column\Type\Common\ColorColumn</code></p>
+            <p>Blocco colorato.</p>
+        </div>
+
+        <div class="column-card">
+            <h4><span class="badge badge-common">PositionColumn</span></h4>
+            <p><strong>Namespace:</strong> <code>PrestaShop\PrestaShop\Core\Grid\Column\Type\Common\PositionColumn</code></p>
+            <p>Riordinamento drag & drop.</p>
+        </div>
+
+        <div class="column-card">
+            <h4><span class="badge badge-common">ActionColumn</span></h4>
+            <p><strong>Namespace:</strong> <code>PrestaShop\PrestaShop\Core\Grid\Column\Type\Common\ActionColumn</code></p>
+            <p>Dropdown con azioni (edit, delete, view).</p>
+        </div>
+
+        <h2>7. Tipi di Filtri</h2>
+        <table>
+            <tr>
+                <th>Tipo</th>
+                <th>Uso</th>
+            </tr>
+            <tr>
+                <td><code>TextType::class</code></td>
+                <td>Input testo libero</td>
+            </tr>
+            <tr>
+                <td><code>ChoiceType::class</code></td>
+                <td>Dropdown con scelte predefinite</td>
+            </tr>
+            <tr>
+                <td><code>DateRangeType::class</code></td>
+                <td>Range di date</td>
+            </tr>
+            <tr>
+                <td><code>NumberType::class</code></td>
+                <td>Input numerico</td>
+            </tr>
+            <tr>
+                <td><code>YesAndNoChoiceType::class</code></td>
+                <td>Dropdown Sì/No</td>
+            </tr>
+        </table>
+
+        <h2>8. Best Practices</h2>
+        <div class="success-box">
+            <ul>
+                <li>✅ Usa sempre <code>htmlspecialchars()</code> per prevenire XSS</li>
+                <li>✅ Applica filtri sia a <code>searchQueryBuilder</code> che <code>countQueryBuilder</code></li>
+                <li>✅ Usa <code>pSQL()</code> per sanitizzare input SQL</li>
+                <li>✅ Aggiungi campi alla SELECT prima di usarli nei filtri</li>
+                <li>✅ Testa sempre con dati reali e edge cases</li>
+            </ul>
+        </div>
+
+        <div class="warning-box">
+            <ul>
+                <li>⚠️ Non modificare colonne esistenti senza necessità</li>
+                <li>⚠️ Attenzione alle performance con molti record</li>
+                <li>⚠️ Non fare query nel loop di <code>hookActionOrderGridDataModifier</code></li>
+            </ul>
+        </div>
+
+        <h2>9. Esempio Completo</h2>
+        <p>Vedi il file <code>mplocalcarrier.php</code> per un esempio completo di implementazione con:</p>
+        <ul>
+            <li>Colonna HTML personalizzata per il corriere</li>
+            <li>Filtro dropdown per selezionare corrieri</li>
+            <li>Query modificata per includere dati corriere</li>
+            <li>Dati formattati con HTML e immagini</li>
+        </ul>
+
+        <hr style="margin: 40px 0;">
+        <p style="text-align: center; color: #666;">
+            <strong>Modulo:</strong> MP Local Carrier | <strong>Autore:</strong> Massimiliano Palermo | <strong>Versione PrestaShop:</strong> 8.0+
+        </p>
+    </div>
+</body>
+</html>

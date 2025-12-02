@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<module>
+    <name>mplocalcarrier</name>
+    <displayName><![CDATA[MP Corriere Locale]]></displayName>
+    <version><![CDATA[0.6.1.379]]></version>
+    <description><![CDATA[Scelta del corriere in base alla localit&agrave;.]]></description>
+    <author><![CDATA[Massimiliano Palermo]]></author>
+    <tab><![CDATA[administration]]></tab>
+    <is_configurable>1</is_configurable>
+    <need_instance>0</need_instance>
+</module>

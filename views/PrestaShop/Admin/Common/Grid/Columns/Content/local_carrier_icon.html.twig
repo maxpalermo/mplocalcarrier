@@ -1,0 +1,9 @@
+{% set class = column.options.callback_class %}
+{% set method = column.options.callback_method %}
+{% set id_order = record[column.options.field] %}
+{% set carrier = attribute(class, method, [id_order]) %}
+{% if carrier.url %}
+	<a href="{{ carrier.url }}" target="_blank">
+		<img class="img-thumbnail" src="{{ carrier.image }}" alt="{{ carrier.name }}" title="{{ carrier.name }}" style="max-width: 64px; object-fit: contain;">
+	</a>
+{% endif %}

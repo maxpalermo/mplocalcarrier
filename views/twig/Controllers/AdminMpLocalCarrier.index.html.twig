@@ -1,0 +1,162 @@
+{% extends '@PrestaShop/Admin/layout.html.twig' %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('../modules/mplocalcarrier/views/assets/css/table.css') }}">
+    <link rel="stylesheet" href="{{ asset('../modules/mplocalcarrier/views/assets/css/style.css') }}">
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script type="text/javascript">
+        const addCarrierCityUrl = "{{ path('mplocalcarrier_add_carrier_brt_localita') }}";
+    </script>
+    <script src="{{ asset('../modules/mplocalcarrier/views/assets/js/table.js') }}"></script>
+    <script src="{{ asset('../modules/mplocalcarrier/views/assets/js/controllers/AdminMpLocalCarrier.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+    <dialog id="modalAddCarrierCity" class="bootstrap">
+        <form action="">
+            <div class="row">
+                <div class="col-12">
+                    <div class="form-group">
+                        <label for="carrier">Corriere</label>
+                        <select name="carrier" id="carrier" class="form-control">
+                            <option value="">Seleziona</option>
+                            {% for carrier in carriers %}
+                                <option value="{{ carrier.id_carrier }}">{{ carrier.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="form-group">
+                        <label for="country">Nazione</label>
+                        <select name="country" id="country" class="form-control">
+                            <option value="">Seleziona</option>
+                            {% for country in countries %}
+                                <option value="{{ country.id_country }}">{{ country.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="form-group">
+                        <label for="state">Provincia</label>
+                        <select name="state" id="state" class="form-control">
+                            <option value="">Seleziona</option>
+                            {% for state in states %}
+                                <option value="{{ state.id_state }}">{{ state.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="form-group">
+                        <label for="city">Comune</label>
+                        <input type="text" name="city" id="city" class="form-control">
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="form-group">
+                        <label for="postcode">CAP</label>
+                        <input type="text" name="postcode" id="postcode" class="form-control">
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="form-group">
+                        <div class="material-switch">
+                            <input type="checkbox" name="active" id="active" value="1" checked>
+                            <label for="active" class="label-primary"></label>
+                            <span class="switch-label">Attiva</span>
+                        </div>
+                        <style>
+                            .material-switch {
+                                display: flex;
+                                align-items: center;
+                                margin: 10px 0;
+                            }
+                            .material-switch > input[type="checkbox"] {
+                                display: none;
+                            }
+                            .material-switch > label {
+                                cursor: pointer;
+                                height: 0px;
+                                position: relative;
+                                width: 40px;
+                                margin: 0;
+                            }
+                            .material-switch > label::before {
+                                background: rgb(0, 0, 0);
+                                box-shadow: inset 0px 0px 10px rgba(0, 0, 0, 0.5);
+                                border-radius: 8px;
+                                content: '';
+                                height: 16px;
+                                margin-top: -8px;
+                                position: absolute;
+                                opacity: 0.3;
+                                transition: all 0.4s ease-in-out;
+                                width: 40px;
+                            }
+                            .material-switch > label::after {
+                                background: rgb(255, 255, 255);
+                                border-radius: 16px;
+                                box-shadow: 0px 0px 5px rgba(0, 0, 0, 0.3);
+                                content: '';
+                                height: 24px;
+                                left: -4px;
+                                margin-top: -8px;
+                                position: absolute;
+                                top: -4px;
+                                transition: all 0.3s ease-in-out;
+                                width: 24px;
+                            }
+                            .material-switch > input[type="checkbox"]:checked + label::before {
+                                background: inherit;
+                                opacity: 0.5;
+                            }
+                            .material-switch > input[type="checkbox"]:checked + label::after {
+                                background: inherit;
+                                left: 20px;
+                            }
+                            .material-switch > .label-primary {
+                                background: #25b9d7;
+                            }
+                            .switch-label {
+                                margin-left: 10px;
+                                font-weight: 600;
+                            }
+                        </style>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex justify-content-end align-items-center gap-2">
+                <button type="button" id="btnAddCarrierCity" class="btn btn-primary">Aggiungi</button>
+                <button type="button" class="btn btn-secondary" onclick="document.getElementById('modalAddCarrierCity').close();">Chiudi</button>
+            </div>
+        </form>
+    </dialog>
+
+    <div class="card">
+        <div class="card-body">
+            <div class="d-flex justify-content-start align-items-center gap-2">
+                <button type="button" class="btn btn-primary" id="btnModalAddCarrierCity">
+                    Aggiungi Località
+                </button>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h3>Elenco Località Bartolini</h3>
+        </div>
+        <div class="card-body">
+            <div class="table-wrapper">
+                <!-- Wrapper per la tabella delle località -->
+                <table id="table-carrier-cities" class="table table-striped table-bordered">
+                    
+                </table>
+            </div>
+        </div>
+    </div>
+{% endblock %}
